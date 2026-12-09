@@ -1,0 +1,659 @@
+﻿--------------
+-- MySQL 8.0.16+ / 전용 실습 DB를 초기화합니다.
+--------------
+
+--------------
+-- 이 파일을 다시 실행하면 movie_sql_lab의 네 테이블 데이터가 삭제됩니다.
+--------------
+
+--------------
+CREATE DATABASE IF NOT EXISTS movie_sql_lab
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci
+--------------
+
+--------------
+DROP TABLE IF EXISTS review
+--------------
+
+Note (Code 1051): Unknown table 'movie_sql_lab.review'
+--------------
+DROP TABLE IF EXISTS movie
+--------------
+
+Note (Code 1051): Unknown table 'movie_sql_lab.movie'
+--------------
+DROP TABLE IF EXISTS director
+--------------
+
+Note (Code 1051): Unknown table 'movie_sql_lab.director'
+--------------
+DROP TABLE IF EXISTS genre
+--------------
+
+Note (Code 1051): Unknown table 'movie_sql_lab.genre'
+--------------
+CREATE TABLE genre (
+    genre_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    genre_name VARCHAR(40) NOT NULL,
+    PRIMARY KEY (genre_id),
+    CONSTRAINT uq_genre_name UNIQUE (genre_name)
+) ENGINE=InnoDB
+--------------
+
+--------------
+CREATE TABLE director (
+    director_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    director_name VARCHAR(100) NOT NULL,
+    country VARCHAR(60) NOT NULL,
+    birth_year SMALLINT UNSIGNED NULL,
+    PRIMARY KEY (director_id),
+    CONSTRAINT uq_director_name UNIQUE (director_name),
+    CONSTRAINT chk_director_birth_year CHECK (birth_year IS NULL OR birth_year BETWEEN 1850 AND 2100)
+) ENGINE=InnoDB
+--------------
+
+--------------
+CREATE TABLE movie (
+    movie_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    title VARCHAR(150) NOT NULL,
+    release_year SMALLINT UNSIGNED NOT NULL,
+    runtime_minutes SMALLINT UNSIGNED NOT NULL,
+    box_office_musd DECIMAL(10,1) NOT NULL DEFAULT 0.0,
+    genre_id INT UNSIGNED NOT NULL,
+    director_id INT UNSIGNED NOT NULL,
+    PRIMARY KEY (movie_id),
+    CONSTRAINT uq_movie_title_year UNIQUE (title, release_year),
+    CONSTRAINT chk_movie_release_year CHECK (release_year BETWEEN 1888 AND 2100),
+    CONSTRAINT chk_movie_runtime CHECK (runtime_minutes > 0),
+    CONSTRAINT chk_movie_box_office CHECK (box_office_musd >= 0),
+    CONSTRAINT fk_movie_genre FOREIGN KEY (genre_id) REFERENCES genre (genre_id),
+    CONSTRAINT fk_movie_director FOREIGN KEY (director_id) REFERENCES director (director_id)
+) ENGINE=InnoDB
+--------------
+
+--------------
+CREATE TABLE review (
+    review_id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    movie_id INT UNSIGNED NOT NULL,
+    reviewer_name VARCHAR(80) NOT NULL,
+    rating DECIMAL(2,1) NOT NULL,
+    review_date DATE NOT NULL,
+    review_text VARCHAR(255) NULL,
+    PRIMARY KEY (review_id),
+    CONSTRAINT uq_review_movie_reviewer UNIQUE (movie_id, reviewer_name),
+    CONSTRAINT chk_review_rating CHECK (rating BETWEEN 1.0 AND 5.0),
+    CONSTRAINT fk_review_movie FOREIGN KEY (movie_id) REFERENCES movie (movie_id)
+) ENGINE=InnoDB
+--------------
+
+--------------
+-- 학습용 예시 데이터입니다. 흥행 수치는 실측 자료로 사용하지 마세요.
+--------------
+
+--------------
+INSERT INTO genre (genre_id, genre_name) VALUES
+(1, '드라마'), (2, '범죄'), (3, 'SF'), (4, '스릴러'), (5, '로맨스'),
+(6, '코미디'), (7, '액션'), (8, '애니메이션'), (9, '판타지'), (10, '다큐멘터리')
+--------------
+
+--------------
+INSERT INTO director (director_id, director_name, country, birth_year) VALUES
+(1, '봉준호', '대한민국', 1969),
+(2, '박찬욱', '대한민국', 1963),
+(3, 'Christopher Nolan', '영국', 1970),
+(4, 'Greta Gerwig', '미국', 1983),
+(5, 'Denis Villeneuve', '캐나다', 1967),
+(6, 'James Cameron', '캐나다', 1954),
+(7, '미야자키 하야오', '일본', 1941),
+(8, 'Steven Spielberg', '미국', 1946),
+(9, 'Sofia Coppola', '미국', 1971),
+(10, 'Wes Anderson', '미국', 1969)
+--------------
+
+--------------
+-- 참조 대상인 장르와 감독을 먼저 입력한 다음 영화를 입력합니다.
+--------------
+
+--------------
+INSERT INTO movie
+(movie_id, title, release_year, runtime_minutes, box_office_musd, genre_id, director_id) VALUES
+(1, '기생충', 2019, 132, 258.0, 1, 1),
+(2, '살인의 추억', 2003, 131, 26.0, 2, 1),
+(3, '괴물', 2006, 119, 89.0, 3, 1),
+(4, '올드보이', 2003, 120, 15.0, 4, 2),
+(5, '헤어질 결심', 2022, 138, 22.0, 5, 2),
+(6, 'Inception', 2010, 148, 837.0, 3, 3),
+(7, 'Interstellar', 2014, 169, 677.0, 3, 3),
+(8, 'Barbie', 2023, 114, 1446.0, 6, 4),
+(9, 'Dune', 2021, 155, 402.0, 3, 5),
+(10, 'Avatar', 2009, 162, 2923.0, 7, 6),
+(11, '센과 치히로의 행방불명', 2001, 125, 395.0, 8, 7),
+(12, 'Jurassic Park', 1993, 127, 1046.0, 9, 8),
+(13, 'Lost in Translation', 2003, 101, 119.0, 1, 9),
+(14, 'The Grand Budapest Hotel', 2014, 99, 173.0, 6, 10)
+--------------
+
+--------------
+-- 영화가 먼저 존재해야 review.movie_id 외래 키를 만족합니다.
+--------------
+
+--------------
+INSERT INTO review
+(review_id, movie_id, reviewer_name, rating, review_date, review_text) VALUES
+(1, 1, '민지', 5.0, '2024-01-05', '구성이 인상적이다.'),
+(2, 1, '준호', 4.5, '2024-01-06', '다시 보고 싶은 영화.'),
+(3, 1, '수아', 4.0, '2024-01-07', '배우들의 연기가 좋다.'),
+(4, 2, '민지', 4.5, '2024-02-01', '긴장감이 이어진다.'),
+(5, 2, '도윤', 4.0, '2024-02-02', '여운이 길다.'),
+(6, 3, '수아', 4.0, '2024-03-01', '흥미로운 전개.'),
+(7, 4, '지우', 4.5, '2024-03-05', '연출이 강렬하다.'),
+(8, 4, '도윤', 4.0, '2024-03-06', '몰입해서 봤다.'),
+(9, 5, '민지', 4.0, '2024-04-01', '영상미가 좋다.'),
+(10, 6, '준호', 5.0, '2024-04-08', '설정이 흥미롭다.'),
+(11, 6, '지우', 4.5, '2024-04-09', '다시 보면 더 재미있다.'),
+(12, 7, '도윤', 5.0, '2024-05-01', '음악이 기억에 남는다.'),
+(13, 7, '수아', 4.5, '2024-05-02', '긴 상영 시간이 짧게 느껴진다.'),
+(14, 8, '지우', 4.0, '2024-06-01', '유쾌하다.'),
+(15, 9, '준호', 4.5, '2024-06-07', '세계관이 매력적이다.'),
+(16, 10, '민지', 3.5, '2024-07-01', '영상이 화려하다.')
+--------------
+
+--------------
+-- Q01 기본 조회 / WHERE: SF 장르 영화 확인
+--------------
+
+--------------
+SELECT 'Q01 | SF 장르의 영화' AS query_label
+--------------
+
++---------------------------+
+| query_label               |
++---------------------------+
+| Q01 | SF 장르의 영화      |
++---------------------------+
+--------------
+SELECT movie_id, title, release_year
+FROM movie
+WHERE genre_id = 3
+ORDER BY release_year, movie_id
+--------------
+
++----------+--------------+--------------+
+| movie_id | title        | release_year |
++----------+--------------+--------------+
+|        3 | 괴물         |         2006 |
+|        6 | Inception    |         2010 |
+|        7 | Interstellar |         2014 |
+|        9 | Dune         |         2021 |
++----------+--------------+--------------+
+--------------
+-- Q02 기본 조회 / ORDER BY, LIMIT: 예시 흥행 수치 상위 5편
+--------------
+
+--------------
+SELECT 'Q02 | 흥행 수치 상위 5편' AS query_label
+--------------
+
++---------------------------------+
+| query_label                     |
++---------------------------------+
+| Q02 | 흥행 수치 상위 5편        |
++---------------------------------+
+--------------
+SELECT title, box_office_musd
+FROM movie
+ORDER BY box_office_musd DESC, movie_id
+LIMIT 5
+--------------
+
++---------------+-----------------+
+| title         | box_office_musd |
++---------------+-----------------+
+| Avatar        |          2923.0 |
+| Barbie        |          1446.0 |
+| Jurassic Park |          1046.0 |
+| Inception     |           837.0 |
+| Interstellar  |           677.0 |
++---------------+-----------------+
+--------------
+-- Q03 기본 조회 / WHERE: 2000~2010년 개봉작
+--------------
+
+--------------
+SELECT 'Q03 | 2000~2010년 개봉작' AS query_label
+--------------
+
++------------------------------+
+| query_label                  |
++------------------------------+
+| Q03 | 2000~2010년 개봉작     |
++------------------------------+
+--------------
+SELECT title, release_year
+FROM movie
+WHERE release_year BETWEEN 2000 AND 2010
+ORDER BY release_year, movie_id
+--------------
+
++----------------------------------+--------------+
+| title                            | release_year |
++----------------------------------+--------------+
+| 센과 치히로의 행방불명           |         2001 |
+| 살인의 추억                      |         2003 |
+| 올드보이                         |         2003 |
+| Lost in Translation              |         2003 |
+| 괴물                             |         2006 |
+| Avatar                           |         2009 |
+| Inception                        |         2010 |
++----------------------------------+--------------+
+--------------
+-- Q04 기본 조회 / WHERE: 상영 시간 150분 이상
+--------------
+
+--------------
+SELECT 'Q04 | 150분 이상 영화' AS query_label
+--------------
+
++----------------------------+
+| query_label                |
++----------------------------+
+| Q04 | 150분 이상 영화      |
++----------------------------+
+--------------
+SELECT title, runtime_minutes
+FROM movie
+WHERE runtime_minutes >= 150
+ORDER BY runtime_minutes DESC, movie_id
+--------------
+
++--------------+-----------------+
+| title        | runtime_minutes |
++--------------+-----------------+
+| Interstellar |             169 |
+| Avatar       |             162 |
+| Dune         |             155 |
++--------------+-----------------+
+--------------
+-- Q05 INNER JOIN: 영화에 연결된 장르 이름 확인
+--------------
+
+--------------
+SELECT 'Q05 | 영화와 장르' AS query_label
+--------------
+
++------------------------+
+| query_label            |
++------------------------+
+| Q05 | 영화와 장르      |
++------------------------+
+--------------
+SELECT m.title, g.genre_name
+FROM movie AS m
+INNER JOIN genre AS g ON g.genre_id = m.genre_id
+ORDER BY m.movie_id
+--------------
+
++----------------------------------+-----------------+
+| title                            | genre_name      |
++----------------------------------+-----------------+
+| 기생충                           | 드라마          |
+| 살인의 추억                      | 범죄            |
+| 괴물                             | SF              |
+| 올드보이                         | 스릴러          |
+| 헤어질 결심                      | 로맨스          |
+| Inception                        | SF              |
+| Interstellar                     | SF              |
+| Barbie                           | 코미디          |
+| Dune                             | SF              |
+| Avatar                           | 액션            |
+| 센과 치히로의 행방불명           | 애니메이션      |
+| Jurassic Park                    | 판타지          |
+| Lost in Translation              | 드라마          |
+| The Grand Budapest Hotel         | 코미디          |
++----------------------------------+-----------------+
+--------------
+-- Q06 INNER JOIN: 영화에 연결된 감독 이름 확인
+--------------
+
+--------------
+SELECT 'Q06 | 영화와 감독' AS query_label
+--------------
+
++------------------------+
+| query_label            |
++------------------------+
+| Q06 | 영화와 감독      |
++------------------------+
+--------------
+SELECT m.title, d.director_name
+FROM movie AS m
+INNER JOIN director AS d ON d.director_id = m.director_id
+ORDER BY m.movie_id
+--------------
+
++----------------------------------+------------------------+
+| title                            | director_name          |
++----------------------------------+------------------------+
+| 기생충                           | 봉준호                 |
+| 살인의 추억                      | 봉준호                 |
+| 괴물                             | 봉준호                 |
+| 올드보이                         | 박찬욱                 |
+| 헤어질 결심                      | 박찬욱                 |
+| Inception                        | Christopher Nolan      |
+| Interstellar                     | Christopher Nolan      |
+| Barbie                           | Greta Gerwig           |
+| Dune                             | Denis Villeneuve       |
+| Avatar                           | James Cameron          |
+| 센과 치히로의 행방불명           | 미야자키 하야오        |
+| Jurassic Park                    | Steven Spielberg       |
+| Lost in Translation              | Sofia Coppola          |
+| The Grand Budapest Hotel         | Wes Anderson           |
++----------------------------------+------------------------+
+--------------
+-- Q07 INNER JOIN: 리뷰가 있는 영화와 해당 평점 확인
+--------------
+
+--------------
+SELECT 'Q07 | 영화별 리뷰' AS query_label
+--------------
+
++------------------------+
+| query_label            |
++------------------------+
+| Q07 | 영화별 리뷰      |
++------------------------+
+--------------
+SELECT m.title, r.reviewer_name, r.rating
+FROM review AS r
+INNER JOIN movie AS m ON m.movie_id = r.movie_id
+ORDER BY r.review_id
+--------------
+
++------------------+---------------+--------+
+| title            | reviewer_name | rating |
++------------------+---------------+--------+
+| 기생충           | 민지          |    5.0 |
+| 기생충           | 준호          |    4.5 |
+| 기생충           | 수아          |    4.0 |
+| 살인의 추억      | 민지          |    4.5 |
+| 살인의 추억      | 도윤          |    4.0 |
+| 괴물             | 수아          |    4.0 |
+| 올드보이         | 지우          |    4.5 |
+| 올드보이         | 도윤          |    4.0 |
+| 헤어질 결심      | 민지          |    4.0 |
+| Inception        | 준호          |    5.0 |
+| Inception        | 지우          |    4.5 |
+| Interstellar     | 도윤          |    5.0 |
+| Interstellar     | 수아          |    4.5 |
+| Barbie           | 지우          |    4.0 |
+| Dune             | 준호          |    4.5 |
+| Avatar           | 민지          |    3.5 |
++------------------+---------------+--------+
+--------------
+-- Q08 LEFT JOIN: 연결된 영화가 없는 장르 찾기
+--------------
+
+--------------
+SELECT 'Q08 | 등록 영화가 없는 장르' AS query_label
+--------------
+
++--------------------------------------+
+| query_label                          |
++--------------------------------------+
+| Q08 | 등록 영화가 없는 장르          |
++--------------------------------------+
+--------------
+SELECT g.genre_id, g.genre_name
+FROM genre AS g
+LEFT JOIN movie AS m ON m.genre_id = g.genre_id
+WHERE m.movie_id IS NULL
+ORDER BY g.genre_id
+--------------
+
++----------+-----------------+
+| genre_id | genre_name      |
++----------+-----------------+
+|       10 | 다큐멘터리      |
++----------+-----------------+
+--------------
+-- Q09 집계 / COUNT, GROUP BY: 장르별 등록 영화 수
+--------------
+
+--------------
+SELECT 'Q09 | 장르별 영화 수' AS query_label
+--------------
+
++----------------------------+
+| query_label                |
++----------------------------+
+| Q09 | 장르별 영화 수       |
++----------------------------+
+--------------
+SELECT g.genre_name, COUNT(m.movie_id) AS movie_count
+FROM genre AS g
+LEFT JOIN movie AS m ON m.genre_id = g.genre_id
+GROUP BY g.genre_id, g.genre_name
+ORDER BY movie_count DESC, g.genre_id
+--------------
+
++-----------------+-------------+
+| genre_name      | movie_count |
++-----------------+-------------+
+| SF              |           4 |
+| 드라마          |           2 |
+| 코미디          |           2 |
+| 범죄            |           1 |
+| 스릴러          |           1 |
+| 로맨스          |           1 |
+| 액션            |           1 |
+| 애니메이션      |           1 |
+| 판타지          |           1 |
+| 다큐멘터리      |           0 |
++-----------------+-------------+
+--------------
+-- Q10 집계 / AVG, GROUP BY: 리뷰가 없는 영화도 포함한 평균 평점
+--------------
+
+--------------
+SELECT 'Q10 | 영화별 평균 평점' AS query_label
+--------------
+
++-------------------------------+
+| query_label                   |
++-------------------------------+
+| Q10 | 영화별 평균 평점        |
++-------------------------------+
+--------------
+SELECT m.title, COUNT(r.review_id) AS review_count,
+       ROUND(AVG(r.rating), 2) AS average_rating
+FROM movie AS m
+LEFT JOIN review AS r ON r.movie_id = m.movie_id
+GROUP BY m.movie_id, m.title
+ORDER BY m.movie_id
+--------------
+
++----------------------------------+--------------+----------------+
+| title                            | review_count | average_rating |
++----------------------------------+--------------+----------------+
+| 기생충                           |            3 |           4.50 |
+| 살인의 추억                      |            2 |           4.25 |
+| 괴물                             |            1 |           4.00 |
+| 올드보이                         |            2 |           4.25 |
+| 헤어질 결심                      |            1 |           4.00 |
+| Inception                        |            2 |           4.75 |
+| Interstellar                     |            2 |           4.75 |
+| Barbie                           |            1 |           4.00 |
+| Dune                             |            1 |           4.50 |
+| Avatar                           |            1 |           3.50 |
+| 센과 치히로의 행방불명           |            0 |           NULL |
+| Jurassic Park                    |            0 |           NULL |
+| Lost in Translation              |            0 |           NULL |
+| The Grand Budapest Hotel         |            0 |           NULL |
++----------------------------------+--------------+----------------+
+--------------
+-- Q11 집계 / SUM, GROUP BY: 감독별 작품의 예시 흥행 수치 합
+--------------
+
+--------------
+SELECT 'Q11 | 감독별 흥행 수치 합' AS query_label
+--------------
+
++-----------------------------------+
+| query_label                       |
++-----------------------------------+
+| Q11 | 감독별 흥행 수치 합         |
++-----------------------------------+
+--------------
+SELECT d.director_name, SUM(m.box_office_musd) AS total_box_office_musd
+FROM director AS d
+INNER JOIN movie AS m ON m.director_id = d.director_id
+GROUP BY d.director_id, d.director_name
+ORDER BY total_box_office_musd DESC, d.director_id
+--------------
+
++------------------------+-----------------------+
+| director_name          | total_box_office_musd |
++------------------------+-----------------------+
+| James Cameron          |                2923.0 |
+| Christopher Nolan      |                1514.0 |
+| Greta Gerwig           |                1446.0 |
+| Steven Spielberg       |                1046.0 |
+| Denis Villeneuve       |                 402.0 |
+| 미야자키 하야오        |                 395.0 |
+| 봉준호                 |                 373.0 |
+| Wes Anderson           |                 173.0 |
+| Sofia Coppola          |                 119.0 |
+| 박찬욱                 |                  37.0 |
++------------------------+-----------------------+
+--------------
+-- Q12 서브쿼리: 전체 영화의 평균 상영 시간보다 긴 영화
+--------------
+
+--------------
+SELECT 'Q12 | 평균보다 긴 영화' AS query_label
+--------------
+
++-------------------------------+
+| query_label                   |
++-------------------------------+
+| Q12 | 평균보다 긴 영화        |
++-------------------------------+
+--------------
+SELECT title, runtime_minutes
+FROM movie
+WHERE runtime_minutes > (SELECT AVG(runtime_minutes) FROM movie)
+ORDER BY runtime_minutes DESC, movie_id
+--------------
+
++------------------+-----------------+
+| title            | runtime_minutes |
++------------------+-----------------+
+| Interstellar     |             169 |
+| Avatar           |             162 |
+| Dune             |             155 |
+| Inception        |             148 |
+| 헤어질 결심      |             138 |
+| 기생충           |             132 |
++------------------+-----------------+
+--------------
+-- Q13 UPDATE: 잘못 입력한 상영 시간 101분을 102분으로 정정
+--------------
+
+--------------
+SELECT 'Q13 | 상영 시간 수정' AS query_label
+--------------
+
++----------------------------+
+| query_label                |
++----------------------------+
+| Q13 | 상영 시간 수정       |
++----------------------------+
+--------------
+UPDATE movie
+SET runtime_minutes = 102
+WHERE movie_id = 13 AND runtime_minutes = 101
+--------------
+
+--------------
+SELECT ROW_COUNT() AS changed_rows
+--------------
+
++--------------+
+| changed_rows |
++--------------+
+|            1 |
++--------------+
+--------------
+SELECT movie_id, title, runtime_minutes FROM movie WHERE movie_id = 13
+--------------
+
++----------+---------------------+-----------------+
+| movie_id | title               | runtime_minutes |
++----------+---------------------+-----------------+
+|       13 | Lost in Translation |             102 |
++----------+---------------------+-----------------+
+--------------
+-- Q14 DELETE: 지정한 예시 리뷰 1건 삭제
+--------------
+
+--------------
+SELECT 'Q14 | 리뷰 삭제' AS query_label
+--------------
+
++---------------------+
+| query_label         |
++---------------------+
+| Q14 | 리뷰 삭제     |
++---------------------+
+--------------
+DELETE FROM review WHERE review_id = 16
+--------------
+
+--------------
+SELECT ROW_COUNT() AS deleted_rows
+--------------
+
++--------------+
+| deleted_rows |
++--------------+
+|            1 |
++--------------+
+--------------
+SELECT COUNT(*) AS remaining_review_count FROM review
+--------------
+
++------------------------+
+| remaining_review_count |
++------------------------+
+|                     15 |
++------------------------+
+--------------
+-- Q15 인덱스: 개봉 연도 검색을 위한 인덱스 생성 및 확인
+--------------
+
+--------------
+SELECT 'Q15 | 개봉 연도 인덱스' AS query_label
+--------------
+
++-------------------------------+
+| query_label                   |
++-------------------------------+
+| Q15 | 개봉 연도 인덱스        |
++-------------------------------+
+--------------
+CREATE INDEX idx_movie_release_year ON movie (release_year)
+--------------
+
+--------------
+SELECT INDEX_NAME, COLUMN_NAME, NON_UNIQUE
+FROM INFORMATION_SCHEMA.STATISTICS
+WHERE TABLE_SCHEMA = 'movie_sql_lab'
+  AND TABLE_NAME = 'movie'
+  AND INDEX_NAME = 'idx_movie_release_year'
+--------------
+
++------------------------+--------------+------------+
+| INDEX_NAME             | COLUMN_NAME  | NON_UNIQUE |
++------------------------+--------------+------------+
+| idx_movie_release_year | release_year |          1 |
++------------------------+--------------+------------+
